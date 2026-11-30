@@ -1,0 +1,13 @@
+{
+  "event_id": "wrap-offline",
+  "tenant": "tenant-b",
+  "volume": "vol-b",
+  "generation": 1,
+  "proof": "proof-b",
+  "wrapped": "cipher-b",
+  "setup": [
+    {"command": "key", "request": {"event_id": "key-b", "tenant": "tenant-b", "generation": 1, "proof": "proof-b"}},
+    {"command": "volume", "request": {"event_id": "volume-b", "id": "vol-b", "tenant": "tenant-b", "online": false}},
+    {"command": "grant", "request": {"event_id": "grant-b", "tenant": "tenant-b", "volume": "vol-b", "generation": 1, "allowed": true, "revision": 1}}
+  ]
+}

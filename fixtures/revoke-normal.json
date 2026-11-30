@@ -1,0 +1,14 @@
+{
+  "event_id": "revoke-normal",
+  "id": "plan-normal",
+  "setup": [
+    {"command": "key", "request": {"event_id": "key-r1", "tenant": "tenant-r", "generation": 1, "proof": "proof-r1"}},
+    {"command": "volume", "request": {"event_id": "volume-r", "id": "vol-r", "tenant": "tenant-r", "online": true}},
+    {"command": "grant", "request": {"event_id": "grant-r1", "tenant": "tenant-r", "volume": "vol-r", "generation": 1, "allowed": true, "revision": 1}},
+    {"command": "wrap", "request": {"event_id": "wrap-r1", "tenant": "tenant-r", "volume": "vol-r", "generation": 1, "proof": "proof-r1", "wrapped": "cipher-r1"}},
+    {"command": "key", "request": {"event_id": "key-r2", "tenant": "tenant-r", "generation": 2, "proof": "proof-r2"}},
+    {"command": "grant", "request": {"event_id": "grant-r2", "tenant": "tenant-r", "volume": "vol-r", "generation": 2, "allowed": true, "revision": 2}},
+    {"command": "wrap", "request": {"event_id": "wrap-r2", "tenant": "tenant-r", "volume": "vol-r", "generation": 2, "proof": "proof-r2", "wrapped": "cipher-r2"}},
+    {"command": "plan", "request": {"event_id": "plan-r", "id": "plan-normal", "tenant": "tenant-r", "generation": 1}}
+  ]
+}
