@@ -17,6 +17,13 @@ def create(c, p):
         return {"status": "rejected", "reason": "nonsequential_generation", "expected": expected}
     if not p.get("proof"):
         return {"status": "rejected", "reason": "missing_proof"}
+    # Every entry that can raise the current generation must respect an active
+    # campaign: plain key creation cannot bypass the staged-activation gate.
+    from .workers import advancement_blocked
+    guard = advancement_blocked(c, tenant, generation)
+    if guard:
+        return {"status": "rejected", "reason": guard["reason"],
+                "campaign": guard["campaign"], "pending": guard["pending"]}
     c.execute("INSERT INTO keys VALUES(?,?,?,?)",
               (tenant, generation, str(p["proof"]), "active"))
     decision(c, tenant, "key", "active", {"generation": generation,
@@ -106,6 +113,11 @@ def activate_staged(c,p):
         return {'status':'rejected','reason':'staged_key_not_ready_or_advancing'}
     clock=one(c,'SELECT now FROM rotation_clock WHERE singleton=1')['now']
     if p['at']<clock:return {'status':'rejected','reason':'activation_clock_retroactive'}
+    from .workers import advancement_blocked
+    guard=advancement_blocked(c,tenant,generation)
+    if guard:
+        return {'status':'rejected','reason':guard['reason'],
+                'campaign':guard['campaign'],'pending':guard['pending']}
     c.execute('UPDATE rotation_clock SET now=? WHERE singleton=1',(p['at'],))
     c.execute("UPDATE keys SET status='active' WHERE tenant=? AND generation=?",(tenant,generation))
     decision(c,tenant,'key-activate','active',{'generation':generation,'at':p['at']})

@@ -70,5 +70,56 @@ platform run is created.
 without making it current. `key-activate` makes a ready staged generation
 current. These are manual primitives: activation does not complete pending
 worker callbacks, and a callback still uses the original current-generation
-rules. There is no automatic batch schedule or bridge-generation selection.
+rules.
+
+## Staged rotation campaigns (bridge generation planning)
+
+A campaign freezes one batch input into an immutable activity: per-volume
+target-2/3 work profiles (cost 1–3 ticks, release tick, eligible channels),
+the channel calendars, the gen-3 readiness tick, a final deadline, and positive
+per-tenant weights. Every volume of a participating tenant that still depends on
+an old generation must have a profile, or planning is rejected; the gen-2
+bridge wrap is allowed only where the volume profile permits it, and every
+volume must finish at gen 3. New work always starts from the generation that is
+really readable at that moment, under the unchanged authorization and
+current-generation rules.
+
+`rotation-campaign-plan` is read-only. It enumerates every bridge/direct path
+combination and, by depth-first scheduling over real channel and per-tenant
+device-slot intervals (maintenance windows and non-preemptive occupancy are
+judged on the whole interval, not the start tick), keeps only the
+non-dominated arrangements over two minimized objectives: the count of
+actually started processings, and the weighted old-generation availability
+duration. The duration for a tenant runs from tick 0 until its gen-1 key is
+really closed, so it is counted once per tenant and weighted, never summed over
+that tenant's volumes. Each returned option carries concrete, executable
+per-volume paths with channel, start/submit ordering, activation and real
+revocation steps — there is no single "transition everything / direct
+everything" switch that hides a middle option.
+
+`rotation-campaign-select` re-validates that the frozen inputs still hold, then
+materializes real `rotation_tasks` rows and ordered campaign steps. Until an
+option is selected nothing is enqueued, and FIFO tasks that no campaign owns
+keep their original dispatch path. On each `rotation-tick`, real running tasks
+complete first through the original `wrap`; only then does the selected
+campaign run its ordered steps (activate → close → start). A bridge target-2
+wrap that an active campaign still depends on must produce a real committed
+envelope before the current generation may advance: both `key-activate` and the
+ordinary `key` creation entry call the same gate, so the current generation can
+never be raised past an uncommitted transition. After the real wrap succeeds in
+the same tick, gen 3 is activated and the gen-3 work becomes eligible.
+
+Old-generation closure has real effect: the campaign calls the existing
+`plan`/`revoke` only when no in-flight device handle of that generation remains
+and no envelope still depends on it. The old key then reads as unavailable while
+the current envelope stays readable. A processing counts as a start the moment
+it actually launches (failures are not subtracted and no envelope is faked);
+authorization, directory and plan operations are not processings. If a grant is
+withdrawn, a key is lost, or another frozen input drifts so the remainder is no
+longer feasible, the campaign stops advancing and is reported invalid rather
+than refusing the safety action or replaying an old success over new state;
+committed envelopes, task history and the real prefix are retained and any
+replan must build on what actually happened. `rotation-campaign-inspect` reports
+the campaign state, steps, tasks, started count and live handles. Bounds: up to
+three tenants, six volumes, two channels and twelve ticks per campaign.
 
