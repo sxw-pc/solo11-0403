@@ -1,0 +1,16 @@
+{
+  "event_id": "activate-old",
+  "volume": "late-vol",
+  "expected_current_generation": 2,
+  "historical_generation": 1,
+  "setup": [
+    {"command": "key", "request": {"event_id": "late-key-1", "tenant": "late-team", "generation": 1, "proof": "late-proof-1"}},
+    {"command": "volume", "request": {"event_id": "late-volume", "id": "late-vol", "tenant": "late-team", "online": true}},
+    {"command": "grant", "request": {"event_id": "late-grant-1", "tenant": "late-team", "volume": "late-vol", "generation": 1, "allowed": true, "revision": 1}},
+    {"command": "wrap", "request": {"event_id": "late-wrap-1", "tenant": "late-team", "volume": "late-vol", "generation": 1, "proof": "late-proof-1", "wrapped": "late-cipher-1"}},
+    {"command": "key", "request": {"event_id": "late-key-2", "tenant": "late-team", "generation": 2, "proof": "late-proof-2"}},
+    {"command": "grant", "request": {"event_id": "late-grant-2", "tenant": "late-team", "volume": "late-vol", "generation": 2, "allowed": true, "revision": 2}},
+    {"command": "wrap", "request": {"event_id": "late-wrap-2", "tenant": "late-team", "volume": "late-vol", "generation": 2, "proof": "late-proof-2", "wrapped": "late-cipher-2"}},
+    {"command": "plan", "request": {"event_id": "late-plan", "id": "late-plan", "tenant": "late-team", "generation": 1}}
+  ]
+}

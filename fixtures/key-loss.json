@@ -1,0 +1,12 @@
+{
+  "event_id": "key-loss",
+  "tenant": "incident-team",
+  "generation": 1,
+  "reason": "synthetic escrow damage",
+  "setup": [
+    {"command": "key", "request": {"event_id": "incident-key", "tenant": "incident-team", "generation": 1, "proof": "incident-proof"}},
+    {"command": "volume", "request": {"event_id": "incident-volume", "id": "incident-vol", "tenant": "incident-team", "online": true}},
+    {"command": "grant", "request": {"event_id": "incident-grant", "tenant": "incident-team", "volume": "incident-vol", "generation": 1, "allowed": true, "revision": 1}},
+    {"command": "wrap", "request": {"event_id": "incident-wrap", "tenant": "incident-team", "volume": "incident-vol", "generation": 1, "proof": "incident-proof", "wrapped": "incident-cipher"}}
+  ]
+}

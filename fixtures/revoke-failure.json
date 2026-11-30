@@ -1,0 +1,12 @@
+{
+  "event_id": "revoke-partial",
+  "id": "plan-partial",
+  "setup": [
+    {"command": "key", "request": {"event_id": "key-p1", "tenant": "tenant-p", "generation": 1, "proof": "proof-p1"}},
+    {"command": "volume", "request": {"event_id": "volume-p", "id": "vol-p", "tenant": "tenant-p", "online": true}},
+    {"command": "grant", "request": {"event_id": "grant-p1", "tenant": "tenant-p", "volume": "vol-p", "generation": 1, "allowed": true, "revision": 1}},
+    {"command": "wrap", "request": {"event_id": "wrap-p1", "tenant": "tenant-p", "volume": "vol-p", "generation": 1, "proof": "proof-p1", "wrapped": "cipher-p1"}},
+    {"command": "key", "request": {"event_id": "key-p2", "tenant": "tenant-p", "generation": 2, "proof": "proof-p2"}},
+    {"command": "plan", "allow_status": ["blocked"], "request": {"event_id": "plan-p", "id": "plan-partial", "tenant": "tenant-p", "generation": 1}}
+  ]
+}

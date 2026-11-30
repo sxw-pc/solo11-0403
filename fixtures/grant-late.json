@@ -1,0 +1,13 @@
+{
+  "event_id": "late-grant",
+  "tenant": "revoked-team",
+  "volume": "revoked-vol",
+  "generation": 1,
+  "allowed": true,
+  "revision": 1,
+  "setup": [
+    {"command": "key", "request": {"event_id": "revoked-key", "tenant": "revoked-team", "generation": 1, "proof": "revoked-proof"}},
+    {"command": "grant", "request": {"event_id": "first-grant", "tenant": "revoked-team", "volume": "revoked-vol", "generation": 1, "allowed": true, "revision": 1}},
+    {"command": "grant", "request": {"event_id": "withdraw-grant", "tenant": "revoked-team", "volume": "revoked-vol", "generation": 1, "allowed": false, "revision": 2}}
+  ]
+}

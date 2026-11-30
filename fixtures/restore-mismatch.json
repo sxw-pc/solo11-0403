@@ -1,0 +1,11 @@
+{
+  "event_id": "restore-mismatch",
+  "volume": "restore-vol",
+  "expected_generation": 2,
+  "setup": [
+    {"command": "key", "request": {"event_id": "restore-key", "tenant": "restore-team", "generation": 1, "proof": "restore-proof"}},
+    {"command": "volume", "request": {"event_id": "restore-volume", "id": "restore-vol", "tenant": "restore-team", "online": true}},
+    {"command": "grant", "request": {"event_id": "restore-grant", "tenant": "restore-team", "volume": "restore-vol", "generation": 1, "allowed": true, "revision": 1}},
+    {"command": "wrap", "request": {"event_id": "restore-wrap", "tenant": "restore-team", "volume": "restore-vol", "generation": 1, "proof": "restore-proof", "wrapped": "restore-cipher"}}
+  ]
+}

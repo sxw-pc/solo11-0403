@@ -1,0 +1,13 @@
+{
+  "event_id": "wrap-normal",
+  "tenant": "tenant-a",
+  "volume": "vol-a",
+  "generation": 1,
+  "proof": "proof-a",
+  "wrapped": "cipher-a",
+  "setup": [
+    {"command": "key", "request": {"event_id": "key-1", "tenant": "tenant-a", "generation": 1, "proof": "proof-a"}},
+    {"command": "volume", "request": {"event_id": "volume-a", "id": "vol-a", "tenant": "tenant-a", "online": true}},
+    {"command": "grant", "request": {"event_id": "grant-a", "tenant": "tenant-a", "volume": "vol-a", "generation": 1, "allowed": true, "revision": 1}}
+  ]
+}

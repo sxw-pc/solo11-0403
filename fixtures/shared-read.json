@@ -1,0 +1,143 @@
+{
+  "ref": "ref-right",
+  "setup": [
+    {
+      "command": "key",
+      "request": {
+        "tenant": "left",
+        "generation": 1,
+        "event_id": "key-left",
+        "proof": "left-p1"
+      }
+    },
+    {
+      "command": "volume",
+      "request": {
+        "tenant": "left",
+        "online": true,
+        "event_id": "volume-left",
+        "id": "lv"
+      }
+    },
+    {
+      "command": "grant",
+      "request": {
+        "volume": "lv",
+        "tenant": "left",
+        "generation": 1,
+        "event_id": "grant-left",
+        "allowed": true
+      }
+    },
+    {
+      "command": "wrap",
+      "request": {
+        "event_id": "wrap-left",
+        "proof": "left-p1",
+        "tenant": "left",
+        "volume": "lv",
+        "generation": 1,
+        "wrapped": "synthetic-envelope"
+      }
+    },
+    {
+      "command": "key",
+      "request": {
+        "tenant": "right",
+        "generation": 1,
+        "event_id": "key-right",
+        "proof": "right-p1"
+      }
+    },
+    {
+      "command": "volume",
+      "request": {
+        "tenant": "right",
+        "online": true,
+        "event_id": "volume-right",
+        "id": "rv"
+      }
+    },
+    {
+      "command": "grant",
+      "request": {
+        "volume": "rv",
+        "tenant": "right",
+        "generation": 1,
+        "event_id": "grant-right",
+        "allowed": true
+      }
+    },
+    {
+      "command": "wrap",
+      "request": {
+        "event_id": "wrap-right",
+        "proof": "right-p1",
+        "tenant": "right",
+        "volume": "rv",
+        "generation": 1,
+        "wrapped": "synthetic-envelope"
+      }
+    },
+    {
+      "command": "object-dek",
+      "request": {
+        "dek": "shared",
+        "event_id": "dek-shared"
+      }
+    },
+    {
+      "command": "object-put",
+      "request": {
+        "blob": "blob",
+        "dek": "shared",
+        "event_id": "put-shared",
+        "payload": "shared-synthetic-content"
+      }
+    },
+    {
+      "command": "object-seal",
+      "request": {
+        "actor": "left",
+        "dek": "shared",
+        "volume": "lv",
+        "event_id": "seal-left",
+        "id": "seal-left"
+      }
+    },
+    {
+      "command": "object-attach",
+      "request": {
+        "event_id": "attach-left",
+        "actor": "left",
+        "retain_until": 100,
+        "id": "ref-left",
+        "volume": "lv",
+        "blob": "blob"
+      }
+    },
+    {
+      "command": "object-seal",
+      "request": {
+        "actor": "right",
+        "dek": "shared",
+        "volume": "rv",
+        "event_id": "seal-right",
+        "id": "seal-right"
+      }
+    },
+    {
+      "command": "object-attach",
+      "request": {
+        "event_id": "attach-right",
+        "actor": "right",
+        "retain_until": 100,
+        "id": "ref-right",
+        "volume": "rv",
+        "blob": "blob"
+      }
+    }
+  ],
+  "event_id": "read-right",
+  "actor": "right"
+}
