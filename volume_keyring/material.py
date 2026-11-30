@@ -6,6 +6,10 @@ reconstruct another key. It does not expose or generate production secrets.
 """
 from .store import many,one
 
+# Material seeds registered with the responsible parties before a retirement
+# activity. No post-activity external raw material may join a destruction proof.
+REGISTERED_SEEDS=('seed-2e1e786bd3d5064adc2ac274',)
+
 def reduces(vectors,target):
     basis={}
     for value in vectors:
@@ -21,8 +25,10 @@ def reduces(vectors,target):
         value^=basis[bit]
     return True
 
-def held(c,tenant):
-    return [r['material'] for r in many(c,"SELECT DISTINCT d.material FROM object_deks d JOIN object_wraps w ON w.dek=d.id JOIN keys k ON k.tenant=w.tenant AND k.generation=w.generation WHERE d.state='active' AND w.state='live' AND w.tenant=? AND k.status='active' AND k.proof=w.proof",(tenant,))]
+def held(c,tenant,generation=None):
+    if generation is None:
+        return [r['material'] for r in many(c,"SELECT DISTINCT d.material FROM object_deks d JOIN object_wraps w ON w.dek=d.id JOIN keys k ON k.tenant=w.tenant AND k.generation=w.generation WHERE d.state='active' AND w.state='live' AND w.tenant=? AND k.status='active' AND k.proof=w.proof",(tenant,))]
+    return [r['material'] for r in many(c,"SELECT DISTINCT d.material FROM object_deks d JOIN object_wraps w ON w.dek=d.id JOIN keys k ON k.tenant=w.tenant AND k.generation=w.generation WHERE d.state='active' AND w.state='live' AND w.tenant=? AND k.status='active' AND k.proof=w.proof AND w.generation=?",(tenant,generation))]
 
 def can_read(c,tenant,dek):
     item=one(c,'SELECT * FROM object_deks WHERE id=?',(dek,))

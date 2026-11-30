@@ -2,6 +2,7 @@
 
 import json
 
+from . import material
 from .envelope import availability
 from .store import decision, fingerprint, many, one
 
@@ -10,6 +11,23 @@ def _inventory(c, tenant):
     return many(c, "SELECT v.id, e.generation FROM volumes v"
                 " LEFT JOIN envelopes e ON e.volume=v.id"
                 " WHERE v.tenant=? ORDER BY v.id", (tenant,))
+
+
+def _object_dependents(c, tenant, generation, at=0):
+    """Live retained references whose tenant can only read the object through
+    the key generation being revoked. A DEK without a same-name new-generation
+    wrap still reads when the new-generation material span reconstructs it."""
+    rows = many(c, "SELECT r.id AS ref, b.dek AS dek, d.material AS material"
+                   " FROM object_refs r JOIN volumes v ON v.id=r.volume"
+                   " JOIN object_blobs b ON b.id=r.blob JOIN object_deks d ON d.id=b.dek"
+                   " WHERE v.tenant=? AND r.state='live' AND b.state='live'"
+                   " AND d.state='active' AND r.retain_until>? ORDER BY r.id",
+                (tenant, int(at)))
+    blocked = []
+    for row in rows:
+        if not material.reduces(material.held(c, tenant, generation + 1), row["material"]):
+            blocked.append({"ref": row["ref"], "dek": row["dek"]})
+    return blocked
 
 
 def _items(c, plan_id, tenant, generation):
@@ -32,6 +50,7 @@ def _items(c, plan_id, tenant, generation):
 def plan(c, p):
     plan_id, tenant = str(p["id"]), str(p["tenant"])
     generation = int(p["generation"])
+    at = int(p.get("at", 0))
     if one(c, "SELECT * FROM revocations WHERE id=?", (plan_id,)):
         return {"status": "rejected", "reason": "plan_id_in_use"}
     key = one(c, "SELECT * FROM keys WHERE tenant=? AND generation=?",
@@ -42,19 +61,24 @@ def plan(c, p):
                     " AND status='active' ORDER BY generation LIMIT 1",
                     (tenant, generation))
     blocked = _items(c, plan_id, tenant, generation)
+    object_blocked = _object_dependents(c, tenant, generation, at)
     if not successor:
         status, reason = "blocked", "no_active_successor"
     elif blocked:
         status, reason = "blocked", "current_envelopes_depend_on_old_key"
+    elif object_blocked:
+        status, reason = "blocked", "retained_objects_depend_on_old_generation_wraps"
     else:
         status, reason = "ready", "all_wrapped_volumes_moved"
-    evidence = {"blocked": blocked, "successor": successor["generation"] if successor else None}
+    evidence = {"blocked": blocked, "object_blocked": object_blocked,
+                "successor": successor["generation"] if successor else None}
     c.execute("INSERT INTO revocations VALUES(?,?,?,?,?)",
               (plan_id, tenant, generation, status, json.dumps(evidence, sort_keys=True)))
     decision(c, tenant, "revocation", status,
              {"generation": generation, "reason": reason, **evidence})
     return {"status": status, "reason": reason,
             "blocked_volumes": blocked,
+            "blocked_objects": object_blocked,
             "successor_generation": evidence["successor"],
             "evidence_digest": fingerprint(evidence)}
 
@@ -68,17 +92,28 @@ def finish(c, p):
         return {"status": "done", "generation": saved["generation"],
                 "reason": "idempotent_revocation"}
     tenant, generation = saved["tenant"], saved["generation"]
+    at = int(p.get("at", 0))
     successor = one(c, "SELECT * FROM keys WHERE tenant=? AND generation>?"
                     " AND status='active' ORDER BY generation LIMIT 1",
                     (tenant, generation))
     blocked = _items(c, plan_id, tenant, generation)
-    if not successor or blocked:
-        reason = "no_active_successor" if not successor else "partial_rotation"
+    object_blocked = _object_dependents(c, tenant, generation, at)
+    if not successor or blocked or object_blocked:
+        if not successor:
+            reason = "no_active_successor"
+        elif blocked:
+            reason = "partial_rotation"
+        else:
+            reason = "retained_objects_depend_on_old_generation_wraps"
+        evidence = {"blocked": blocked, "object_blocked": object_blocked,
+                    "reason": reason}
         c.execute("UPDATE revocations SET status='blocked',evidence=? WHERE id=?",
-                  (json.dumps({"blocked": blocked, "reason": reason}, sort_keys=True), plan_id))
+                  (json.dumps(evidence, sort_keys=True), plan_id))
         decision(c, tenant, "revocation", "blocked",
-                 {"generation": generation, "blocked": blocked, "reason": reason})
-        return {"status": "blocked", "reason": reason, "blocked_volumes": blocked}
+                 {"generation": generation, "blocked": blocked,
+                  "object_blocked": object_blocked, "reason": reason})
+        return {"status": "blocked", "reason": reason, "blocked_volumes": blocked,
+                "blocked_objects": object_blocked}
     c.execute("UPDATE keys SET status='revoked' WHERE tenant=? AND generation=?",
               (tenant, generation))
     proofs = []

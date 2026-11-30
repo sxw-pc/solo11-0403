@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from . import envelope, key, revoke, objects
+from . import envelope, key, revoke, objects, retire
 from .store import db, decision, fingerprint, one
 
 
@@ -50,6 +50,7 @@ HANDLERS = {
     "revoke": revoke.finish,
 }
 HANDLERS.update(objects.HANDLERS)
+HANDLERS.update(retire.HANDLERS)
 
 
 def run(path, kind, p):
